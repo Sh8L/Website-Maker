@@ -1,4 +1,4 @@
-import React, {useMemo, useState} from 'react';
+import React, {useEffect, useMemo, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Search, ShoppingBag, Heart, Menu, X, Globe2, Truck, ShieldCheck, CreditCard, Sparkles, Instagram, Facebook, MessageCircle, SlidersHorizontal, Plus, Minus, Trash2, ArrowLeft, Check} from 'lucide-react';
 import './style.css';
@@ -17,6 +17,15 @@ const products = [
 const cats=[['all','الكل','All'],['face','العناية بالوجه','Face'],['body','العناية بالجسم','Body'],['hair','العناية بالشعر','Hair'],['makeup','المكياج','Makeup'],['sets','المجموعات','Sets']];
 function App(){
  const [lang,setLang]=useState('ar'),[category,setCategory]=useState('all'),[query,setQuery]=useState(''),[cart,setCart]=useState([]),[wish,setWish]=useState([]),[drawer,setDrawer]=useState(''),[selected,setSelected]=useState(null),[mobile,setMobile]=useState(false),[notice,setNotice]=useState('');
+ const [scrolled,setScrolled]=useState(false);
+ useEffect(()=>{const onScroll=()=>setScrolled(window.scrollY>8);onScroll();window.addEventListener('scroll',onScroll,{passive:true});return()=>window.removeEventListener('scroll',onScroll)},[]);
+ useEffect(()=>{
+  const els=[...document.querySelectorAll('.section-head,.filters,.benefits>div,.offer,.about,footer>div')];
+  if(!('IntersectionObserver' in window)){return}
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+  els.forEach((el,i)=>{el.classList.add('reveal');el.style.transitionDelay=((i%4)*70)+'ms';io.observe(el)});
+  return()=>io.disconnect();
+ },[]);
  const ar=lang==='ar'; const money=n=>`${n.toLocaleString(ar?'ar-IQ':'en-US')} ${config.currency}`;
  const filtered=useMemo(()=>products.filter(p=>(category==='all'||p.cat===category)&&(!query||`${p.name} ${p.en}`.toLowerCase().includes(query.toLowerCase()))),[category,query]);
  const add=(p)=>{setCart(old=>{const found=old.find(x=>x.id===p.id);return found?old.map(x=>x.id===p.id?{...x,qty:x.qty+1}:x):[...old,{...p,qty:1}]});setNotice(ar?'تمت إضافة المنتج إلى السلة':'Added to cart');setTimeout(()=>setNotice(''),2200)};
@@ -25,9 +34,9 @@ function App(){
  const txt=(a,e)=>ar?a:e;
  return <div dir={ar?'rtl':'ltr'}>
   <div className="topline"><span>{txt('توصيل لجميع المناطق • تسوّقي بثقة','Delivery to your area • Shop with confidence')}</span><span>{config.phone}</span></div>
-  <header className="header"><button className="icon-btn mobile-only" onClick={()=>setMobile(!mobile)}><Menu/></button><a className="brand" href="#home"><span className="brand-mark">✦</span><span>{config.storeName}<small>BEAUTY & CARE</small></span></a>
+  <header className={'header'+(scrolled?' scrolled':'')}><button className="icon-btn mobile-only" onClick={()=>setMobile(!mobile)}><Menu/></button><a className="brand" href="#home"><span className="brand-mark">✦</span><span>{config.storeName}<small>BEAUTY & CARE</small></span></a>
    <nav className={mobile?'nav open':'nav'}>{[['#home',txt('الرئيسية','Home')],['#shop',txt('المتجر','Shop')],['#offers',txt('العروض','Offers')],['#about',txt('من نحن','About')]].map(([h,l])=><a key={h} href={h} onClick={()=>setMobile(false)}>{l}</a>)}</nav>
-   <div className="tools"><label className="search"><Search size={17}/><input value={query} onChange={e=>{setQuery(e.target.value);document.getElementById('shop')?.scrollIntoView({behavior:'smooth'})}} placeholder={txt('ابحثي عن منتج...','Search products...')}/></label><button className="icon-btn" title="Language" onClick={()=>setLang(ar?'en':'ar')}><Globe2/><span className="lang-label">{ar?'EN':'عربي'}</span></button><button className="icon-btn" onClick={()=>setDrawer('wishlist')}><Heart/><i>{wish.length}</i></button><button className="icon-btn" onClick={()=>setDrawer('cart')}><ShoppingBag/><i>{cart.reduce((s,x)=>s+x.qty,0)}</i></button></div>
+   <div className="tools"><label className="search"><Search size={17}/><input value={query} onChange={e=>{setQuery(e.target.value);document.getElementById('shop')?.scrollIntoView({behavior:'smooth'})}} placeholder={txt('ابحثي عن منتج...','Search products...')}/></label><button className="icon-btn" title="Language" onClick={()=>setLang(ar?'en':'ar')}><Globe2/><span className="lang-label">{ar?'EN':'عربي'}</span></button><button className="icon-btn" onClick={()=>setDrawer('wishlist')}><Heart/><i key={'w'+wish.length} className="bump">{wish.length}</i></button><button className="icon-btn" onClick={()=>setDrawer('cart')}><ShoppingBag/><i key={'c'+cart.reduce((s,x)=>s+x.qty,0)} className="bump">{cart.reduce((s,x)=>s+x.qty,0)}</i></button></div>
   </header>
   <main id="home"><section className="hero"><div className="hero-copy"><span className="eyebrow"><Sparkles size={15}/> {txt('اختيارات منتقاة بعناية','CURATED BEAUTY ESSENTIALS')}</span><h1>{txt('جمالك يبدأ\nمن هنا','Your beauty\nstarts here')}</h1><p>{txt('اكتشفي مجموعتنا المختارة من منتجات الجمال والعناية، واجعلي كل يوم فرصة للتألّق.','Discover our curated beauty and skincare collection, and make every day a reason to glow.')}</p><a className="primary" href="#shop">{txt('تسوّقي الآن','Shop now')} <ArrowLeft size={17}/></a><div className="hero-points"><span><ShieldCheck/> {txt('اختيارات موثوقة','Curated picks')}</span><span><Truck/> {txt('توصيل سريع','Fast delivery')}</span></div></div><div className="hero-photo"><div className="photo-note"><b>01 / BEAUTY</b><span>{txt('لحظتكِ الخاصة','Your moment')}</span></div></div></section>
   <section className="benefits"><div><Truck/><b>{txt('توصيل سريع','Fast delivery')}</b><small>{txt('إلى باب منزلك','To your doorstep')}</small></div><div><ShieldCheck/><b>{txt('منتجات مختارة','Selected products')}</b><small>{txt('جودة نهتم بها','Quality we care about')}</small></div><div><CreditCard/><b>{txt('دفع مرن','Flexible payment')}</b><small>{txt('خيارات دفع متعددة','Multiple payment options')}</small></div><div><Heart/><b>{txt('تجربة مميزة','Lovely experience')}</b><small>{txt('كل ما تحتاجينه','Everything you need')}</small></div></section>
